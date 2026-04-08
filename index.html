@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원의 넓이 구하기 시각화</title>
+    <!-- Tailwind CSS for rapid UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #60a5fa;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        .canvas-container {
+            background-image: 
+                linear-gradient(#f1f5f9 1px, transparent 1px),
+                linear-gradient(90deg, #f1f5f9 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4 flex flex-col items-center">
+
+    <div class="max-w-4xl w-full space-y-6">
+        
+        <!-- Header -->
+        <div class="text-center space-y-2">
+            <h1 class="text-3xl font-bold text-gray-800">원의 넓이 시각화 도구 🍕➡️🟦</h1>
+            <p class="text-gray-600">원을 아주 잘게 쪼개어 이어 붙이면 어떤 모양이 될까요? 슬라이더를 움직여 확인해보세요!</p>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="w-full bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden relative">
+            <div class="canvas-container w-full h-[500px] sm:h-[600px] flex justify-center items-center">
+                <canvas id="mathCanvas" class="w-full h-full block"></canvas>
+            </div>
+            
+            <!-- Floating Formula Explanation -->
+            <div id="formulaBox" class="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur px-6 py-4 rounded-xl shadow-md border border-blue-100 text-center opacity-0 transition-opacity duration-500 pointer-events-none">
+                <p class="text-sm text-gray-600 font-bold mb-1">직사각형으로 변한 원의 넓이</p>
+                <p class="text-lg text-gray-800">
+                    <span class="text-blue-500 font-bold">가로(원주의 절반: πr)</span> × <span class="text-pink-500 font-bold">세로(반지름: r)</span>
+                </p>
+                <p class="text-2xl font-bold text-gray-900 mt-2">
+                    = πr²
+                </p>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-100 space-y-6">
+            
+            <!-- Pieces Slider -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-end">
+                    <label for="piecesSlider" class="font-bold text-gray-700 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path></svg>
+                        조각 개수 (N)
+                    </label>
+                    <span class="text-xl font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-lg border border-blue-100" id="piecesValue">12 조각</span>
+                </div>
+                <input type="range" id="piecesSlider" min="4" max="100" step="2" value="12">
+                <p class="text-xs text-gray-500">슬라이더를 오른쪽으로 밀수록 원이 더 잘게 쪼개져 완벽한 직사각형에 가까워집니다.</p>
+            </div>
+
+            <hr class="border-gray-100">
+
+            <!-- Animation Slider -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-end">
+                    <label for="progressSlider" class="font-bold text-gray-700 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                        모양 변환 (펼치기)
+                    </label>
+                    <button id="autoPlayBtn" class="text-sm bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow transition-colors font-bold flex items-center gap-2">
+                        ▶ 자동 애니메이션
+                    </button>
+                </div>
+                <input type="range" id="progressSlider" min="0" max="100" value="0">
+                <div class="flex justify-between text-sm font-bold text-gray-400 px-1">
+                    <span>원</span>
+                    <span>직사각형</span>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex justify-center gap-6 text-sm text-gray-600 mt-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full bg-[#FFEC99] border border-gray-300"></div>
+                    <span>위쪽을 향하는 조각</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full bg-[#A3DAFF] border border-gray-300"></div>
+                    <span>아래쪽을 향하는 조각</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- AI Tutor Section -->
+        <div class="bg-indigo-50 p-6 sm:p-8 rounded-2xl shadow-lg border border-indigo-100 space-y-4">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="bg-indigo-500 text-white p-2 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                </div>
+                <h2 class="text-xl font-bold text-indigo-900">✨ AI 수학 선생님에게 물어보세요</h2>
+            </div>
+            
+            <p class="text-sm text-indigo-700">원의 넓이는 왜 알아야 할까요? 피자는 어떻게 자르는게 공평할까요? 무엇이든 물어보세요!</p>
+            
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="aiInput" placeholder="예: 원의 넓이는 실생활에서 언제 쓰이나요?" class="flex-1 px-4 py-3 rounded-xl border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
+                <button id="askBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl shadow transition-colors font-bold whitespace-nowrap">
+                    ✨ 질문하기
+                </button>
+                <button id="problemBtn" class="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-xl shadow transition-colors font-bold whitespace-nowrap">
+                    ✨ 피자 문제 줘!
+                </button>
+            </div>
+
+            <div id="aiResponseContainer" class="hidden mt-4 bg-white p-5 rounded-xl border border-indigo-100 shadow-inner min-h-[100px]">
+                <div id="aiResponse" class="text-gray-700 leading-relaxed text-sm sm:text-base"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mathCanvas');
+        const ctx = canvas.getContext('2d');
+        const piecesSlider = document.getElementById('piecesSlider');
+        const progressSlider = document.getElementById('progressSlider');
+        const piecesValue = document.getElementById('piecesValue');
+        const formulaBox = document.getElementById('formulaBox');
+        const autoPlayBtn = document.getElementById('autoPlayBtn');
+
+        // Logical Canvas Resolution
+        const L_WIDTH = 800;
+        const L_HEIGHT = 600;
+
+        // Visual Parameters
+        const RADIUS = 140; // 반지름 (r)
+        const CIRCLE_CX = L_WIDTH / 2; // 원의 중심 X
+        const CIRCLE_CY = 200; // 원의 중심 Y
+        const RECT_Y = 460; // 만들어질 직사각형의 중심 Y
+
+        // Colors (Pastel Yellow and Pastel Sky Blue)
+        const COLOR_EVEN = '#FFEC99'; 
+        const COLOR_ODD = '#A3DAFF';
+
+        let isAnimating = false;
+        let animationDirection = 1;
+
+        // Resize observer to handle high DPI screens properly
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            
+            canvas.width = L_WIDTH * dpr;
+            canvas.height = L_HEIGHT * dpr;
+            
+            // CSS size
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+
+            ctx.scale(dpr, dpr);
+            
+            // Map logical coordinates to responsive canvas width
+            const scaleFactor = rect.width / L_WIDTH;
+            ctx.scale(scaleFactor, scaleFactor);
+
+            // Re-center logically based on aspect ratio difference if needed
+            // For simplicity, we just use logical coordinates and let CSS scale it.
+            draw();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Drawing Logic
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, L_WIDTH, L_HEIGHT);
+
+            const N = parseInt(piecesSlider.value);
+            const progress = parseInt(progressSlider.value) / 100; // 0.0 ~ 1.0
+
+            // Apply easing to progress for smoother feeling
+            // cubic ease in-out
+            const ease = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+            
+            const dAngle = (2 * Math.PI) / N; // 한 조각의 각도
+            const arcWidth = dAngle * RADIUS; // 직사각형으로 배열 시 차지하는 가로 너비
+            
+            // 직사각형의 전체 가로 길이 = 원주의 절반 = πr
+            const totalRectWidth = Math.PI * RADIUS; 
+            const RECT_X = CIRCLE_CX - totalRectWidth / 2; // 직사각형이 시작되는 X좌표 (가운데 정렬)
+
+            // 점선 원 (배경 가이드선)
+            if (ease < 1) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(CIRCLE_CX, CIRCLE_CY, RADIUS, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(200, 200, 200, ${1 - ease})`;
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Draw Slices
+            for (let i = 0; i < N; i++) {
+                const isEven = (i % 2 === 0);
+
+                // --- 1. Circle Position (초기 원 상태일 때) ---
+                const startX = CIRCLE_CX;
+                const startY = CIRCLE_CY;
+                const startAngle = i * dAngle;
+
+                // --- 2. Rectangle Position (직사각형으로 변했을 때) ---
+                let targetX, targetY, targetAngle;
+
+                if (isEven) {
+                    // 짝수 번째 (0, 2, 4...) -> 뾰족한 부분이 위를 향함 (아래로 둥긂)
+                    targetX = RECT_X + (i / 2 + 0.5) * arcWidth;
+                    targetY = RECT_Y - RADIUS / 2;
+                    targetAngle = Math.PI / 2; // 아래를 향하는 각도
+                } else {
+                    // 홀수 번째 (1, 3, 5...) -> 뾰족한 부분이 아래를 향함 (위로 둥긂)
+                    targetX = RECT_X + ((i - 1) / 2 + 1.0) * arcWidth;
+                    targetY = RECT_Y + RADIUS / 2;
+                    targetAngle = -Math.PI / 2; // 위를 향하는 각도
+                }
+
+                // 회전 시 빙글빙글 도는 것을 방지하기 위해 최단 각도 거리 계산
+                let diffAngle = targetAngle - startAngle;
+                while (diffAngle > Math.PI) diffAngle -= 2 * Math.PI;
+                while (diffAngle < -Math.PI) diffAngle += 2 * Math.PI;
+
+                // --- 3. Interpolate (현재 위치 계산) ---
+                const currentX = startX + (targetX - startX) * ease;
+                const currentY = startY + (targetY - startY) * ease;
+                const currentAngle = startAngle + diffAngle * ease;
+
+                // --- 4. Draw Slice (조각 그리기) ---
+                ctx.save();
+                ctx.translate(currentX, currentY);
+                ctx.rotate(currentAngle);
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0); // 꼭짓점
+                // 부채꼴 호 그리기 (중심을 기준으로 -dAngle/2 ~ dAngle/2)
+                ctx.arc(0, 0, RADIUS, -dAngle / 2, dAngle / 2);
+                ctx.closePath();
+
+                // 색상 및 테두리
+                ctx.fillStyle = isEven ? COLOR_EVEN : COLOR_ODD;
+                ctx.fill();
+                
+                // 조각이 너무 많아지면 테두리를 연하게 하여 깔끔하게 보이도록 처리
+                ctx.lineWidth = N > 50 ? 0.3 : 1;
+                ctx.strokeStyle = N > 80 ? 'rgba(0,0,0,0.1)' : 'rgba(0,0,0,0.3)';
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // --- 5. 직사각형의 가로/세로 길이 표시 (도형이 거의 완성됐을 때) ---
+            if (ease > 0.8) {
+                const textAlpha = (ease - 0.8) * 5; // 0.0 ~ 1.0
+                ctx.globalAlpha = textAlpha;
+                
+                // 수치 보조선 (가로: 원주의 절반)
+                ctx.beginPath();
+                const lineY = RECT_Y - RADIUS / 2 - 20;
+                ctx.moveTo(RECT_X, lineY);
+                ctx.lineTo(RECT_X + totalRectWidth, lineY);
+                // 양끝 짧은 세로선
+                ctx.moveTo(RECT_X, lineY - 5); ctx.lineTo(RECT_X, lineY + 5);
+                ctx.moveTo(RECT_X + totalRectWidth, lineY - 5); ctx.lineTo(RECT_X + totalRectWidth, lineY + 5);
+                
+                ctx.strokeStyle = '#3b82f6'; // blue-500
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#3b82f6';
+                ctx.font = 'bold 18px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText('원주의 절반 (π × r)', CIRCLE_CX, lineY - 10);
+
+                // 수치 보조선 (세로: 반지름)
+                const lineX = RECT_X + totalRectWidth + 20;
+                ctx.beginPath();
+                ctx.moveTo(lineX, RECT_Y - RADIUS / 2);
+                ctx.lineTo(lineX, RECT_Y + RADIUS / 2);
+                // 양끝 짧은 가로선
+                ctx.moveTo(lineX - 5, RECT_Y - RADIUS / 2); ctx.lineTo(lineX + 5, RECT_Y - RADIUS / 2);
+                ctx.moveTo(lineX - 5, RECT_Y + RADIUS / 2); ctx.lineTo(lineX + 5, RECT_Y + RADIUS / 2);
+                
+                ctx.strokeStyle = '#ec4899'; // pink-500
+                ctx.stroke();
+
+                ctx.fillStyle = '#ec4899';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('반지름(r)', lineX + 10, RECT_Y);
+
+                ctx.globalAlpha = 1.0; // reset
+            }
+
+            // 하단 공식 박스 투명도 조절
+            if (progress > 0.9) {
+                formulaBox.style.opacity = '1';
+                formulaBox.style.transform = 'translate(-50%, 0)';
+            } else {
+                formulaBox.style.opacity = '0';
+                formulaBox.style.transform = 'translate(-50%, 10px)';
+            }
+        }
+
+        // Event Listeners
+        piecesSlider.addEventListener('input', (e) => {
+            piecesValue.textContent = `${e.target.value} 조각`;
+            draw();
+        });
+
+        progressSlider.addEventListener('input', draw);
+
+        // Auto Animation Logic
+        function animateLoop() {
+            if (!isAnimating) return;
+
+            let currentVal = parseInt(progressSlider.value);
+            currentVal += (2 * animationDirection); // Speed of animation
+            
+            if (currentVal >= 100) {
+                currentVal = 100;
+                isAnimating = false;
+                autoPlayBtn.innerHTML = '⏪ 원래대로 되돌리기';
+                autoPlayBtn.classList.replace('bg-blue-600', 'bg-gray-600');
+                autoPlayBtn.classList.replace('hover:bg-blue-700', 'hover:bg-gray-700');
+                animationDirection = -1;
+            } else if (currentVal <= 0) {
+                currentVal = 0;
+                isAnimating = false;
+                autoPlayBtn.innerHTML = '▶ 자동 애니메이션';
+                autoPlayBtn.classList.replace('bg-gray-600', 'bg-blue-600');
+                autoPlayBtn.classList.replace('hover:bg-gray-700', 'hover:bg-blue-700');
+                animationDirection = 1;
+            }
+
+            progressSlider.value = currentVal;
+            draw();
+
+            if (isAnimating) {
+                requestAnimationFrame(animateLoop);
+            }
+        }
+
+        autoPlayBtn.addEventListener('click', () => {
+            if (isAnimating) {
+                // Stop if already animating
+                isAnimating = false;
+                autoPlayBtn.innerHTML = animationDirection === 1 ? '▶ 계속 펼치기' : '⏪ 계속 되돌리기';
+            } else {
+                // Start animation
+                if (parseInt(progressSlider.value) === 100 && animationDirection === 1) {
+                    animationDirection = -1;
+                } else if (parseInt(progressSlider.value) === 0 && animationDirection === -1) {
+                    animationDirection = 1;
+                }
+                isAnimating = true;
+                autoPlayBtn.innerHTML = '⏸ 정지';
+                requestAnimationFrame(animateLoop);
+            }
+        });
+
+        // Initialize
+        resizeCanvas();
+
+        // --- Gemini API AI Tutor Logic ---
+        const apiKey = ""; // API Key is injected by the environment
+
+        const aiInput = document.getElementById('aiInput');
+        const askBtn = document.getElementById('askBtn');
+        const problemBtn = document.getElementById('problemBtn');
+        const aiResponseContainer = document.getElementById('aiResponseContainer');
+        const aiResponse = document.getElementById('aiResponse');
+
+        // Exponential backoff fetch
+        async function fetchWithRetry(url, options, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        async function generateAIContent(userPrompt, systemPrompt) {
+            aiResponseContainer.classList.remove('hidden');
+            aiResponse.innerHTML = `
+                <div class="flex items-center justify-center space-x-3 text-indigo-500 py-4">
+                    <div class="w-5 h-5 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span class="font-bold">AI 선생님이 열심히 생각하고 있어요...</span>
+                </div>`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "앗, 대답을 가져오는데 문제가 생겼어요. 다시 시도해볼까요?";
+                
+                // 간단한 마크다운 볼드 처리 및 줄바꿈
+                const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-indigo-700">$1</strong>')
+                                          .replace(/\n/g, '<br>');
+                aiResponse.innerHTML = formattedText;
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                aiResponse.innerHTML = `<div class="text-red-500 font-bold flex items-center gap-2">⚠️ 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.</div>`;
+            }
+        }
+
+        const baseSystemPrompt = "당신은 초등학교 6학년 학생들에게 수학을 가르치는 아주 친절하고 재미있는 AI 선생님입니다. 학생의 눈높이에 맞춰 이해하기 쉽고, 비유를 잘 사용하며, 이모티콘을 적절히 섞어 따뜻하게 대답해 주세요. 수학 용어는 최대한 쉽게 풀어서 설명하세요.";
+
+        askBtn.addEventListener('click', () => {
+            const question = aiInput.value.trim();
+            if (!question) {
+                // 커스텀 알림 UI (alert 대신)
+                aiResponseContainer.classList.remove('hidden');
+                aiResponse.innerHTML = `<div class="text-orange-500 font-bold">궁금한 질문을 먼저 입력창에 적어주세요!</div>`;
+                return;
+            }
+            generateAIContent(`학생의 질문: "${question}"\n위 질문에 대해 원, 원주율, 원의 넓이 개념을 바탕으로 초등학생이 이해하기 쉽게 답변해주세요.`, baseSystemPrompt);
+        });
+
+        aiInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') askBtn.click();
+        });
+
+        problemBtn.addEventListener('click', () => {
+            const prompt = "원 또는 원의 넓이와 관련된 재미있는 '실생활 피자 수학 문제'를 하나 내주세요. 초등학교 6학년 수준에 맞게, 반지름이나 지름을 주고 피자의 넓이를 구하거나 비교하는 문제를 내주세요. 정답도 바로 알려주지 말고, 아이들이 생각해볼 수 있게 힌트만 살짝 주고 끝내주세요.";
+            generateAIContent(prompt, baseSystemPrompt);
+        });
+
+    </script>
+</body>
+</html>
